@@ -1,0 +1,100 @@
+{
+  "type": "record",
+  "name": "ErrorEvent",
+  "namespace": "com.kafka.shared.messaging.avro",
+  "doc": "Standard error event for DLQ routing",
+  "fields": [
+    {
+      "name": "errorId",
+      "type": "string",
+      "doc": "Unique identifier for this error event (UUID)"
+    },
+    {
+      "name": "originalEventId",
+      "type": "string",
+      "doc": "Event ID that caused the error"
+    },
+    {
+      "name": "sourceService",
+      "type": "string",
+      "doc": "Service that originated the error"
+    },
+    {
+      "name": "sourceTopic",
+      "type": "string",
+      "doc": "Topic from which the event was consumed"
+    },
+    {
+      "name": "sourcePartition",
+      "type": "int",
+      "doc": "Kafka partition of the original event"
+    },
+    {
+      "name": "sourceOffset",
+      "type": "long",
+      "doc": "Kafka offset of the original event"
+    },
+    {
+      "name": "errorType",
+      "type": {
+        "type": "enum",
+        "name": "ErrorType",
+        "symbols": [
+          "BUSINESS_ERROR",
+          "TECHNICAL_ERROR",
+          "KAFKA_TECHNICAL_ERROR",
+          "PROCESSOR_ERROR"
+        ]
+      },
+      "doc": "Classification of the error"
+    },
+    {
+      "name": "errorMessage",
+      "type": "string",
+      "doc": "Human-readable error message"
+    },
+    {
+      "name": "errorStackTrace",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Stack trace of the exception (if applicable)"
+    },
+    {
+      "name": "retryCount",
+      "type": "int",
+      "default": 0,
+      "doc": "Number of retry attempts for this event"
+    },
+    {
+      "name": "maxRetries",
+      "type": "int",
+      "default": 3,
+      "doc": "Maximum retry attempts allowed"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Error event creation timestamp"
+    },
+    {
+      "name": "originalPayload",
+      "type": ["null", "bytes"],
+      "default": null,
+      "doc": "Original event payload (serialized)"
+    },
+    {
+      "name": "correlationId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Correlation ID from original event"
+    },
+    {
+      "name": "tenantId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Multi-tenant identifier (if applicable)"
+    }
+  ]
+}
+

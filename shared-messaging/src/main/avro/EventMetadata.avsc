@@ -1,0 +1,71 @@
+{
+  "type": "record",
+  "name": "EventMetadata",
+  "namespace": "com.kafka.shared.messaging.avro",
+  "doc": "Metadata shared across all Kafka events in the platform",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique identifier for this event (UUID)"
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "doc": "Type of event (e.g., UserCreated, OrderPlaced)"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "doc": "Source service/application that emitted the event"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Event creation timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "correlationId",
+      "type": "string",
+      "doc": "Correlation ID for tracking related events across services"
+    },
+    {
+      "name": "traceId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Distributed trace ID (OpenTelemetry W3C Trace Context)"
+    },
+    {
+      "name": "spanId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Distributed span ID (OpenTelemetry W3C Trace Context)"
+    },
+    {
+      "name": "tenantId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Multi-tenant identifier (if applicable)"
+    },
+    {
+      "name": "version",
+      "type": {
+        "type": "record",
+        "name": "SchemaVersion",
+        "fields": [
+          {
+            "name": "major",
+            "type": "int"
+          },
+          {
+            "name": "minor",
+            "type": "int"
+          }
+        ]
+      },
+      "doc": "Schema version for evolving event contracts"
+    }
+  ]
+}
+

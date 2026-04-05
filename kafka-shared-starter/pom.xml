@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.kafka.shared</groupId>
+        <artifactId>kafka-shared-parent</artifactId>
+        <version>1.0.0</version>
+        <relativePath>..</relativePath>
+    </parent>
+
+    <artifactId>kafka-shared-starter</artifactId>
+    <packaging>jar</packaging>
+    <name>Kafka Shared Starter - All-in-One Bundle</name>
+    <description>Convenience starter module that includes all kafka-shared modules</description>
+
+    <dependencies>
+        <!-- All shared modules -->
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-messaging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-kafka-config</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-error-handling</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-batch-processing</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-logging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-observability</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.kafka.shared</groupId>
+            <artifactId>shared-reinjection</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+</project>
+
