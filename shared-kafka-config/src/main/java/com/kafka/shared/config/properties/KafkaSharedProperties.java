@@ -47,6 +47,11 @@ public class KafkaSharedProperties {
      */
     private boolean autoCreateTopics = false;
 
+    /**
+     * MDC (Mapped Diagnostic Context) configuration
+     */
+    private MDCConfig mdc = new MDCConfig();
+
     @Getter
     @Setter
     public static class ProducerConfig {
@@ -171,5 +176,49 @@ public class KafkaSharedProperties {
         private int partitions;
         private short replicationFactor;
         private long retentionMs;
+    }
+
+    @Getter
+    @Setter
+    public static class MDCConfig {
+        /**
+         * Enable MDC context population (default: true)
+         */
+        private boolean enabled = true;
+
+        /**
+         * Include localId in logs (default: true)
+         */
+        private boolean includeLocalId = true;
+
+        /**
+         * Include traceId in logs (default: true)
+         */
+        private boolean includeTraceId = true;
+
+        /**
+         * Include spanId in logs (default: true)
+         */
+        private boolean includeSpanId = true;
+
+        /**
+         * Include correlationId in logs (default: true)
+         */
+        private boolean includeCorrelationId = true;
+
+        /**
+         * Include tenantId in logs (default: true)
+         */
+        private boolean includeTenantId = true;
+
+        /**
+         * Include topic name in logs (default: true)
+         */
+        private boolean includeTopic = true;
+
+        /**
+         * Include offset in logs (default: true)
+         */
+        private boolean includeOffset = true;
     }
 }

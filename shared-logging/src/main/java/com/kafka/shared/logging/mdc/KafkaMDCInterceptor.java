@@ -21,6 +21,11 @@ public class KafkaMDCInterceptor<T> implements AcknowledgingConsumerAwareMessage
      */
     private static final String LOCAL_ID = UUID.randomUUID().toString();
 
+    /**
+     * Thread-local to store MDC context enable/disable per method call
+     */
+    private static final ThreadLocal<Boolean> MDC_ENABLED = ThreadLocal.withInitial(() -> true);
+
     public static final String LOCAL_ID_KEY = "localId";
     public static final String TRACE_ID = "traceId";
     public static final String SPAN_ID = "spanId";
@@ -39,9 +44,42 @@ public class KafkaMDCInterceptor<T> implements AcknowledgingConsumerAwareMessage
     }
 
     /**
+     * Enable MDC population for current thread (default: enabled)
+     */
+    public static void enable() {
+        MDC_ENABLED.set(true);
+    }
+
+    /**
+     * Disable MDC population for current thread
+     */
+    public static void disable() {
+        MDC_ENABLED.set(false);
+    }
+
+    /**
+     * Check if MDC is enabled for current thread
+     */
+    public static boolean isEnabled() {
+        return MDC_ENABLED.get();
+    }
+
+    /**
+     * Reset MDC enable state to default (true)
+     */
+    public static void resetEnableState() {
+        MDC_ENABLED.remove();
+    }
+
+    /**
      * Populate MDC from Kafka message headers
+     * Respects the thread-local MDC_ENABLED flag
      */
     public static void populateMDC(Message<?> message) {
+        if (!isEnabled()) {
+            return;
+        }
+
         // Extract headers
         String traceId = extractHeader(message, TRACE_ID);
         String spanId = extractHeader(message, SPAN_ID);
@@ -87,6 +125,10 @@ public class KafkaMDCInterceptor<T> implements AcknowledgingConsumerAwareMessage
 
     @Override
     public void onMessage(ConsumerRecord<String, T> data, Acknowledgment acknowledgment, Consumer<?, ?> consumer) {
+        if (!isEnabled()) {
+            return;
+        }
+
         // Set local ID first
         MDC.put(LOCAL_ID_KEY, LOCAL_ID);
 

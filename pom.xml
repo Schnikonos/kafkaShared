@@ -22,7 +22,6 @@
         <module>shared-observability</module>
         <module>shared-batch-processing</module>
         <module>shared-testing</module>
-        <module>kafka-shared-starter</module>
     </modules>
 
     <properties>

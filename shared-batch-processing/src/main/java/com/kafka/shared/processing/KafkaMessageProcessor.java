@@ -3,20 +3,22 @@ package com.kafka.shared.processing;
 import com.kafka.shared.error.classification.ErrorClassification;
 import com.kafka.shared.error.classification.ErrorClassifier;
 import com.kafka.shared.error.publisher.ErrorEventPublisher;
+import com.kafka.shared.logging.StructuredLogger;
+import com.kafka.shared.logging.mdc.KafkaMDCInterceptor;
 import com.kafka.shared.messaging.avro.ErrorType;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.Message;
 
-import java.util.concurrent.TimeUnit;
+import java.util.AbstractMap;
+import java.util.Map;
 
 /**
  * Simplified single-message processor without thread pool management
  * For use in simple consumer scenarios
  */
-@Slf4j
 public class KafkaMessageProcessor {
 
+    private final StructuredLogger log = new StructuredLogger(this.getClass());
     private final ErrorEventPublisher errorEventPublisher;
     private final int maxRetries;
     private final String sourceService;
@@ -62,19 +64,22 @@ public class KafkaMessageProcessor {
             org.springframework.kafka.support.Acknowledgment acknowledgment,
             int currentRetryCount) {
 
+        // Automatically populate MDC
+        KafkaMDCInterceptor.populateMDC(message);
+
         long startTime = System.currentTimeMillis();
         String messageId = extractMessageId(message);
         String correlationId = (String) extractHeader(message, "correlationId");
         String tenantId = (String) extractHeader(message, "tenantId");
 
         try {
-            log.info("Processing message: id={}, topic={}, partition={}, offset={}, retryCount={}/{}",
-                    messageId,
-                    topicName,
-                    extractHeader(message, "kafka_receivedPartitionId"),
-                    extractHeader(message, KafkaHeaders.OFFSET),
-                    currentRetryCount,
-                    maxRetries);
+            log.info("ProcessMessage", "Start", "Starting message processing",
+                    pair("id", messageId),
+                    pair("topic", topicName),
+                    pair("partition", extractHeader(message, "kafka_receivedPartitionId")),
+                    pair("offset", extractHeader(message, KafkaHeaders.OFFSET)),
+                    pair("retryCount", currentRetryCount),
+                    pair("maxRetries", maxRetries));
 
             // Execute the business logic
             processor.accept(message);
@@ -85,15 +90,23 @@ public class KafkaMessageProcessor {
             }
 
             long elapsedMs = System.currentTimeMillis() - startTime;
-            log.info("Message processed successfully: id={}, topic={}, elapsedMs={}",
-                    messageId, topicName, elapsedMs);
+            log.info("ProcessMessage", "Success", "Message processed successfully",
+                    pair("id", messageId),
+                    pair("topic", topicName),
+                    pair("elapsedMs", elapsedMs));
 
         } catch (Exception e) {
             long elapsedMs = System.currentTimeMillis() - startTime;
             ErrorClassification errorClassification = ErrorClassifier.classify(e);
 
-            log.error("Error processing message: id={}, topic={}, errorType={}, elapsedMs={}, retryCount={}/{}",
-                    messageId, topicName, errorClassification, elapsedMs, currentRetryCount, maxRetries, e);
+            log.error("ProcessMessage", "Error", "Error processing message",
+                    e,
+                    pair("id", messageId),
+                    pair("topic", topicName),
+                    pair("errorType", errorClassification),
+                    pair("elapsedMs", elapsedMs),
+                    pair("retryCount", currentRetryCount),
+                    pair("maxRetries", maxRetries));
 
             handleProcessingError(
                     message,
@@ -105,6 +118,9 @@ public class KafkaMessageProcessor {
                     correlationId,
                     tenantId,
                     acknowledgment);
+
+        } finally {
+            KafkaMDCInterceptor.clearMDC();
         }
     }
 
@@ -128,7 +144,11 @@ public class KafkaMessageProcessor {
         // For Kafka technical errors, retry with exponential backoff
         if (errorClassification == ErrorClassification.KAFKA_TECHNICAL_ERROR) {
             if (currentRetryCount < maxRetries) {
-                log.warn("Retrying Kafka technical error: id={}, retryCount={}/{}", messageId, currentRetryCount, maxRetries);
+                log.warn("ProcessMessage", "Retry", "Retrying Kafka technical error",
+                        pair("id", messageId),
+                        pair("topic", topicName),
+                        pair("retryCount", currentRetryCount),
+                        pair("maxRetries", maxRetries));
 
                 // Exponential backoff: 2^retryCount * 100ms
                 try {
@@ -136,13 +156,19 @@ public class KafkaMessageProcessor {
                     Thread.sleep(backoffMs);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
+                    log.warn("ProcessMessage", "RetryInterrupted", "Retry interrupted during backoff",
+                            pair("id", messageId),
+                            pair("topic", topicName));
                 }
 
                 // Retry by processing again
                 processKafka(message, msg -> {}, topicName, acknowledgment, currentRetryCount + 1);
                 return;
             } else {
-                log.error("Max retries exhausted for Kafka technical error: id={}", messageId);
+                log.error("ProcessMessage", "MaxRetriesExhausted", "Max retries exhausted for Kafka technical error",
+                        pair("id", messageId),
+                        pair("topic", topicName),
+                        pair("maxRetries", maxRetries));
             }
         }
 
@@ -166,6 +192,11 @@ public class KafkaMessageProcessor {
                 correlationId,
                 tenantId,
                 extractPayload(message));
+
+        log.info("ProcessMessage", "ErrorPublished", "Error event published to error topic",
+                pair("id", messageId),
+                pair("topic", topicName),
+                pair("errorType", errorType));
 
         // Commit after publishing error event to prevent reprocessing
         if (acknowledgment != null) {
@@ -200,6 +231,11 @@ public class KafkaMessageProcessor {
             return (byte[]) payload;
         }
         return payload.toString().getBytes();
+    }
+
+
+    private static Map.Entry<String, Object> pair(String key, Object value) {
+        return new AbstractMap.SimpleEntry<>(key, value);
     }
 }
 

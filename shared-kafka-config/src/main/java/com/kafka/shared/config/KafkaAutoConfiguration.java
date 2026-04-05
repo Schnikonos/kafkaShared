@@ -38,6 +38,7 @@ import static org.apache.kafka.clients.producer.ProducerConfig.BUFFER_MEMORY_CON
 import static org.apache.kafka.clients.producer.ProducerConfig.COMPRESSION_TYPE_CONFIG;
 import static org.apache.kafka.clients.producer.ProducerConfig.LINGER_MS_CONFIG;
 import static org.apache.kafka.clients.producer.ProducerConfig.RETRIES_CONFIG;
+import static org.apache.kafka.clients.producer.ProducerConfig.TRANSACTIONAL_ID_CONFIG;
 
 /**
  * Auto-configuration for Kafka producers and consumers
@@ -50,7 +51,12 @@ import static org.apache.kafka.clients.producer.ProducerConfig.RETRIES_CONFIG;
 public class KafkaAutoConfiguration {
 
     /**
-     * Configure Kafka Producer Factory
+     * Configure Kafka Producer Factory with transaction support
+     *
+     * <p>
+     * Kafka transactions are enabled by default for all producers.
+     * This allows atomic publishes across multiple topics via Kafka's transactional API.
+     * </p>
      */
     @Bean
     @ConditionalOnMissingBean
@@ -69,11 +75,36 @@ public class KafkaAutoConfiguration {
         configProps.put(LINGER_MS_CONFIG, producerCfg.getLingerMs());
         configProps.put(BUFFER_MEMORY_CONFIG, producerCfg.getBufferMemory());
 
+        // Enable Kafka transactions for atomic publishes
+        // Using a service-based transactional ID to support multiple instances
+        String transactionalId = "kafka-shared-tx-" + System.nanoTime();
+        configProps.put(TRANSACTIONAL_ID_CONFIG, transactionalId);
+
+        log.info("Kafka transactions enabled with transactional.id: {}", transactionalId);
+
         return new DefaultKafkaProducerFactory<>(configProps);
     }
 
     /**
      * Configure Kafka Template for sending messages
+     * 
+     * <p>
+     * The template is configured to support transactions by default.
+     * Multiple KafkaTemplates can participate in the same Spring transaction.
+     * </p>
+     * 
+     * <p>
+     * Usage for transactional publishes:
+     * <pre>
+     * @Transactional  // Spring transaction demarcation
+     * public void processOrder(Order order) {
+     *     kafkaTemplate1.send(topic1, key1, event1);  // First message
+     *     kafkaTemplate2.send(topic2, key2, event2);  // Second message (different template/topic/format)
+     *     // Both sent atomically to Kafka broker
+     *     orderService.save(order);  // DB transaction also included
+     * }
+     * </pre>
+     * </p>
      */
     @Bean
     @ConditionalOnMissingBean

@@ -45,6 +45,14 @@ import java.util.stream.Collectors;
  * - All logs include traceId, correlationId, eventId in MDC<br>
  * - Standardized logging format for all events<br>
  * </p>
+ *
+ * <p>
+ * <strong>4. Transactional Message Publishing</strong><br>
+ * - Kafka transactions are configured by default in shared-kafka-config<br>
+ * - Use Spring's @Transactional to atomically publish to multiple topics<br>
+ * - Multiple KafkaTemplates can participate in same transaction<br>
+ * - See TRANSACTIONS.md for usage examples<br>
+ * </p>
  */
 public class KafkaMessageBatchProcessor {
 

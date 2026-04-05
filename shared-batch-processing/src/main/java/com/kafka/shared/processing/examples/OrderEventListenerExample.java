@@ -59,8 +59,8 @@ class ExampleKafkaConsumerConfiguration {
     public KafkaMessageBatchProcessor kafkaMessageBatchProcessor(
             ErrorEventPublisher errorEventPublisher) {
         return new KafkaMessageBatchProcessor(
-            4,  // parallelism level
-            "order-service",
+            4,                    // parallelism level
+            "order-service",      // service name
             errorEventPublisher
         );
     }
